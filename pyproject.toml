@@ -1,0 +1,23 @@
+[project]
+name = "hr-rag"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "docling>=2.158.0",
+    "fastapi>=0.167.0",
+    "langchain>=1.6.0",
+    "langchain-qdrant>=1.2.0",
+    "langgraph>=1.3.2",
+    "litellm>=1.113.2",
+    "openai>=3.66.0",
+    "pydantic-settings>=2.16.4",
+    "python-dotenv>=1.2.4",
+    "qdrant-client[fastembed]>=1.15.1",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.10"]
+build-backend = "uv_build"

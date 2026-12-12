@@ -1,0 +1,26 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.venv.nosync
+
+# Secrets
+.env
+
+# Real HR documents: never commit
+HR docs/
+data/raw/*
+!data/raw/.gitkeep
+
+# Eval outputs
+eval/results/*
+!eval/results/.gitkeep
+
+# macOS
+.DS_Store
