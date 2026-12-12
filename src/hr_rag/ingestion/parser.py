@@ -18,7 +18,7 @@ class ParsedDoc(BaseModel):
 
 
 def clean_policy_name(path: Path) -> str:
-    """'Leave Policy_Idea Clan.docx' -> 'Leave Policy'."""
+    """'Leave Policy_Acme Corp.docx' -> 'Leave Policy'."""
     return path.stem.split("_")[0].strip()
 
 
@@ -33,7 +33,12 @@ def parse_document(path: Path) -> ParsedDoc:
 
 
 if __name__ == "__main__":
+    import sys
+
+    # Usage: python -m hr_rag.ingestion.parser ["Some Policy.docx"]
+    # Default: the first leave policy in docs_dir (file names stay out of the code).
     settings = get_settings()
-    parsed = parse_document(settings.docs_dir / "Leave Policy_Idea Clan.docx")
+    name = sys.argv[1] if len(sys.argv) > 1 else next(settings.docs_dir.glob("Leave Policy*.docx")).name
+    parsed = parse_document(settings.docs_dir / name)
     print(f"policy_name: {parsed.policy_name}\n")
     print(parsed.markdown[:1500])

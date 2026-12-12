@@ -60,8 +60,7 @@ HR-RAG/
 │               ├── ingest.py      # POST /ingest
 │               └── health.py      # GET /health
 │
-├── ui/
-│   └── app.py                     # Streamlit / Chainlit
+├── ui/                            # Next.js chat UI (app/page.tsx, proxy in app/api/chat/route.ts)
 │
 ├── eval/
 │   ├── dataset/
@@ -95,7 +94,7 @@ HR-RAG/
 │       ├── ci.yml                 # ruff, mypy, pytest
 │       └── eval.yml               # RAGAS gate on PRs
 │
-├── docker-compose.yml             # qdrant, redis, langfuse, api, ui
+├── docker-compose.yml             # qdrant + self-hosted Langfuse (web, worker, postgres, clickhouse, redis, minio)
 ├── Dockerfile
 ├── .env.example
 ├── .gitignore

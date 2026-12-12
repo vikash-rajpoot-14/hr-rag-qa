@@ -24,3 +24,8 @@ eval/results/*
 
 # macOS
 .DS_Store
+
+# Eval questions quote real policies: keep them local (a synthetic sample is fine to share)
+eval/dataset/*
+!eval/dataset/sample.jsonl
+.deepeval/

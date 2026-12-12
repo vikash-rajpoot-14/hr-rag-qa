@@ -1,11 +1,33 @@
+# HR-RAG local stack: Qdrant (vector DB) + self-hosted Langfuse (tracing).
+#
+#   docker compose up -d            # everything (first run pulls ~2 GB for Langfuse)
+#   docker compose up -d qdrant     # only the vector DB
+#   docker compose down             # stop everything; data stays in the volumes
+#
+#   Qdrant:    http://localhost:6333/dashboard
+#   Langfuse:  http://localhost:3100  (log in with LF_ADMIN_EMAIL / LF_ADMIN_PASSWORD)
+#
+# Secrets come from .env (see .env.example). Compose checks the whole file before
+# starting anything, so the LF_* and LANGFUSE_* values must be set even for
+# `up -d qdrant`; it stops with a clear message if one is missing.
+#
+# Ports: only Qdrant (6333/6334), the Langfuse UI (3100) and MinIO media links
+# (9090) are published, the Langfuse ones on 127.0.0.1 only. Postgres, Redis and
+# ClickHouse are reachable only inside the Docker network.
+# Langfuse part adapted from https://github.com/langfuse/langfuse/blob/main/docker-compose.yml
+
+name: hr-rag
+
 services:
+  # ================= Vector DB =================
+
   qdrant:
-    image: qdrant/qdrant:v1.15.1 
+    image: qdrant/qdrant:v1.15.1
     container_name: hr-rag-qdrant
     restart: unless-stopped
     ports:
-      - "6333:6333"
-      - "6334:6334"
+      - "6333:6333" # REST API + dashboard
+      - "6334:6334" # gRPC
     volumes:
       - qdrant_data:/qdrant/storage
     healthcheck:
@@ -14,5 +36,157 @@ services:
       interval: 10s
       timeout: 5s
 
+  # ================= Langfuse (tracing) =================
+  # web (UI + API) and worker (processes incoming traces) share one config;
+  # postgres, clickhouse, redis and minio are their storage.
+
+  langfuse-worker:
+    image: docker.langfuse.com/langfuse/langfuse-worker:${LF_IMAGE_TAG:-4}
+    restart: unless-stopped
+    depends_on: &langfuse-depends-on
+      langfuse-postgres:
+        condition: service_healthy
+      langfuse-minio:
+        condition: service_healthy
+      langfuse-redis:
+        condition: service_healthy
+      langfuse-clickhouse:
+        condition: service_healthy
+    environment: &langfuse-env
+      NEXTAUTH_URL: http://localhost:3100
+      DATABASE_URL: postgresql://postgres:${LF_POSTGRES_PASSWORD:?set LF_POSTGRES_PASSWORD in .env}@langfuse-postgres:5432/postgres
+      SALT: ${LF_SALT:?set LF_SALT in .env}
+      ENCRYPTION_KEY: ${LF_ENCRYPTION_KEY:?set LF_ENCRYPTION_KEY in .env (openssl rand -hex 32)}
+      TELEMETRY_ENABLED: "false"
+      LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "false"
+      CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+      CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: ${LF_CLICKHOUSE_PASSWORD:?set LF_CLICKHOUSE_PASSWORD in .env}
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LF_MINIO_PASSWORD:?set LF_MINIO_PASSWORD in .env}
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+      LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
+      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${LF_MINIO_PASSWORD}
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+      REDIS_HOST: langfuse-redis
+      REDIS_PORT: "6379"
+      REDIS_AUTH: ${LF_REDIS_PASSWORD:?set LF_REDIS_PASSWORD in .env}
+
+  langfuse-web:
+    image: docker.langfuse.com/langfuse/langfuse:${LF_IMAGE_TAG:-4}
+    restart: unless-stopped
+    depends_on: *langfuse-depends-on
+    ports:
+      - "127.0.0.1:3100:3000" # 3000 is often taken (Next.js dev); the app talks to 3100
+    environment:
+      <<: *langfuse-env
+      NEXTAUTH_SECRET: ${LF_NEXTAUTH_SECRET:?set LF_NEXTAUTH_SECRET in .env}
+      # The browser fetches media through this; the server uses the internal one.
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://localhost:9090
+      LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://langfuse-minio:9000
+      # First start only: create the org, project, API keys and admin user, so the
+      # app's LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY work without clicking through the UI.
+      LANGFUSE_INIT_ORG_ID: hr-rag
+      LANGFUSE_INIT_ORG_NAME: HR-RAG
+      LANGFUSE_INIT_PROJECT_ID: hr-rag
+      LANGFUSE_INIT_PROJECT_NAME: hr-rag
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:?set LANGFUSE_PUBLIC_KEY in .env}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY:?set LANGFUSE_SECRET_KEY in .env}
+      LANGFUSE_INIT_USER_EMAIL: ${LF_ADMIN_EMAIL:?set LF_ADMIN_EMAIL in .env}
+      LANGFUSE_INIT_USER_NAME: admin
+      LANGFUSE_INIT_USER_PASSWORD: ${LF_ADMIN_PASSWORD:?set LF_ADMIN_PASSWORD in .env}
+      AUTH_DISABLE_SIGNUP: "true"
+
+  langfuse-clickhouse:
+    image: docker.io/clickhouse/clickhouse-server:26.3.62.3
+    restart: unless-stopped
+    user: "101:101"
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: ${LF_CLICKHOUSE_PASSWORD}
+    volumes:
+      - langfuse_clickhouse_data:/var/lib/clickhouse
+      - langfuse_clickhouse_logs:/var/log/clickhouse-server
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 1s
+
+  langfuse-minio:
+    image: cgr.dev/chainguard/minio
+    restart: unless-stopped
+    entrypoint: sh
+    # create the 'langfuse' bucket before starting the service
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: ${LF_MINIO_PASSWORD}
+    ports:
+      - "127.0.0.1:9090:9000" # media links opened by your browser
+    volumes:
+      - langfuse_minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 1s
+      timeout: 5s
+      retries: 5
+      start_period: 1s
+
+  langfuse-redis:
+    image: docker.io/redis:7
+    restart: unless-stopped
+    command: >
+      --requirepass ${LF_REDIS_PASSWORD}
+      --maxmemory-policy noeviction
+    volumes:
+      - langfuse_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${LF_REDIS_PASSWORD}", "ping"]
+      interval: 3s
+      timeout: 10s
+      retries: 10
+
+  langfuse-postgres:
+    image: docker.io/postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${LF_POSTGRES_PASSWORD}
+      POSTGRES_DB: postgres
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - langfuse_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+# Volume names are pinned so data survives renaming the project or this file.
 volumes:
   qdrant_data:
+    name: hr-rag_qdrant_data
+  langfuse_postgres_data:
+    name: hr-rag-langfuse_langfuse_postgres_data
+  langfuse_clickhouse_data:
+    name: hr-rag-langfuse_langfuse_clickhouse_data
+  langfuse_clickhouse_logs:
+    name: hr-rag-langfuse_langfuse_clickhouse_logs
+  langfuse_minio_data:
+    name: hr-rag-langfuse_langfuse_minio_data
+  langfuse_redis_data:
+    name: hr-rag-langfuse_langfuse_redis_data

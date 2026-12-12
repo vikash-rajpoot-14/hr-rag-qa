@@ -124,7 +124,8 @@ if __name__ == "__main__":
     from hr_rag.ingestion.parser import parse_document
 
     # Usage: python -m hr_rag.ingestion.chunker ["Some Policy.docx"]
-    name = sys.argv[1] if len(sys.argv) > 1 else "Leave Policy_Idea Clan.docx"
+    # Default: the first leave policy in docs_dir (file names stay out of the code).
+    name = sys.argv[1] if len(sys.argv) > 1 else next(settings.docs_dir.glob("Leave Policy*.docx")).name
     parsed = parse_document(settings.docs_dir / name)
     chunks = chunk_documents(parsed)
 
