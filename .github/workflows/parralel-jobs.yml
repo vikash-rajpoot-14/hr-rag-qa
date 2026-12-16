@@ -1,9 +1,9 @@
-name: parralel and sequece workflow
+name: parralel workflow
 
 on: workflow_dispatch
 
 jobs:
-  hello-job:
+  first-job:
     runs-on: ubuntu-latest
     steps:
       - name: "welcome"
