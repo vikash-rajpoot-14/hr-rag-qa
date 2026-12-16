@@ -1,6 +1,6 @@
-name: sequential workflow
+name: parallel workflow
 
-on: workflow_dispatch
+on: push
 
 jobs:
   first-job:
