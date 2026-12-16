@@ -1,4 +1,4 @@
-name: parallel workflow
+name: parallel jobs
 
 on: push
 
