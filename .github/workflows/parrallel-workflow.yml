@@ -2,7 +2,7 @@ name: parrallel workflow
 
 on: 
   workflow_run:
-    workflows: [parallel workflow]
+    workflows: [parallel jobs]
     types: 
       - completed
 
