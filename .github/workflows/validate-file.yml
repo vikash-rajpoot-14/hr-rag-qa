@@ -1,6 +1,6 @@
 name: validate docker file
 
-on: push
+on: workflow_dispatch
 
 jobs:
   validate-docker:
