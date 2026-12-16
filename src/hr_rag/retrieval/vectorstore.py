@@ -20,7 +20,7 @@ from qdrant_client.models import (
 )
 
 from hr_rag.config import get_settings
-from hr_rag.ingestion.chunker import Chunk
+from hr_rag.ingestion.models import Chunk
 
 # Payload fields we filter on. Qdrant filters work without indexes, but
 # indexes keep them fast as the collection grows.

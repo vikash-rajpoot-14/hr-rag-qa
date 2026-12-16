@@ -10,7 +10,7 @@ import pytest
 from qdrant_client import QdrantClient
 
 from hr_rag.ingestion import pipeline
-from hr_rag.ingestion.chunker import Chunk, make_chunk_id
+from hr_rag.ingestion.models import Chunk, make_chunk_id
 from hr_rag.ingestion.pipeline import Status, run
 from hr_rag.retrieval.vectorstore import VectorStore
 

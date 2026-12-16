@@ -1070,7 +1070,6 @@ name = "hr-rag"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "docling" },
     { name = "fastapi" },
     { name = "langchain" },
     { name = "langchain-qdrant" },
@@ -1088,10 +1087,12 @@ dependencies = [
 eval = [
     { name = "deepeval" },
 ]
+ingest = [
+    { name = "docling" },
+]
 
 [package.metadata]
 requires-dist = [
-    { name = "docling", specifier = ">=2.158.0" },
     { name = "fastapi", specifier = ">=0.167.0" },
     { name = "langchain", specifier = ">=1.6.0" },
     { name = "langchain-qdrant", specifier = ">=1.2.0" },
@@ -1107,6 +1108,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 eval = [{ name = "deepeval", specifier = ">=4.3.7" }]
+ingest = [{ name = "docling", specifier = ">=2.158.0" }]
 
 [[package]]
 name = "httpcore"

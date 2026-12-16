@@ -6,15 +6,14 @@ weak. If retrieval or citations turn out poor, revisit heading detection.
 """
 
 import re
-import uuid
 from datetime import datetime
 
 import tiktoken
 from docling.chunking import HybridChunker
 from docling_core.transforms.chunker.tokenizer.openai import OpenAITokenizer
-from pydantic import BaseModel
 
 from hr_rag.config import get_settings
+from hr_rag.ingestion.models import Chunk, make_chunk_id
 from hr_rag.ingestion.parser import ParsedDoc
 
 MAX_TOKENS = 512
@@ -43,18 +42,6 @@ _DATE_RE = re.compile(
 )
 
 
-class Chunk(BaseModel):
-    text: str  # plain chunk text, shown in citations
-    embed_text: str  # policy + section + text, what gets embedded
-    policy_name: str
-    section_path: str
-    source_path: str
-    chunk_index: int
-    chunk_id: str
-    allowed_roles: list[str]
-    effective_date: str | None = None  # ISO format, e.g. "2024-04-01"
-
-
 def parse_date(text: str) -> str | None:
     """'1st April 2024' -> '2024-04-01'. None if the text is not just a date."""
     match = _DATE_RE.match(text.replace("**", "").strip())
@@ -77,11 +64,6 @@ def find_effective_date(parsed: ParsedDoc) -> str | None:
         if date := parse_date(line.lstrip("#").replace("**", "").replace(" st ", "st ")):
             return date
     return None
-
-
-def make_chunk_id(source_path: str, index: int) -> str:
-    """Deterministic UUID, so re-ingesting overwrites points instead of duplicating."""
-    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"{source_path}:{index}"))
 
 
 def chunk_documents(parsed: ParsedDoc) -> list[Chunk]:

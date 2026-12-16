@@ -3,7 +3,7 @@
 import pytest
 from qdrant_client import QdrantClient
 
-from hr_rag.ingestion.chunker import Chunk, make_chunk_id
+from hr_rag.ingestion.models import Chunk, make_chunk_id
 from hr_rag.retrieval.vectorstore import VectorStore
 
 # In-memory Qdrant ignores payload indexes and says so; that is expected here.

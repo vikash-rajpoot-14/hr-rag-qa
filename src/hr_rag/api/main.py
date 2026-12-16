@@ -17,6 +17,7 @@ from fastapi import FastAPI
 from hr_rag.api.routes import chat, health
 from hr_rag.config import get_settings
 from hr_rag.embeddings.openai_embedder import OpenAIEmbedder
+from hr_rag.graph.workflow import build_graph
 from hr_rag.observability.tracing import flush
 from hr_rag.retrieval.vectorstore import VectorStore
 
@@ -30,6 +31,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # open a new connection every time. Routes get them via api/deps.py.
     app.state.store = VectorStore()
     app.state.embedder = OpenAIEmbedder()
+    # The LangGraph agent, built once: it holds the clients, not per-request state.
+    app.state.graph = build_graph(embedder=app.state.embedder, store=app.state.store)
 
     yield  # the app serves requests here
 

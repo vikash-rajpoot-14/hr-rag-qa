@@ -1,0 +1,31 @@
+# Everything listed here never reaches the Docker build, so it can't end up in an image.
+
+# Secrets and real HR documents: must never be in an image
+.env
+.env.*
+HR docs/
+data/raw/
+eval/dataset/
+eval/results/
+
+# Local environments and caches
+.venv
+.venv.nosync
+**/__pycache__
+**/*.py[oc]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.deepeval/
+
+# Not needed by the API image
+.git/
+.github/
+.vscode/
+ui/
+tests/
+eval/
+docs/
+*.md
+!README.md
+.DS_Store

@@ -4,7 +4,10 @@ from pydantic import BaseModel, Field
 class LLMAnswer(BaseModel):
     """What the model must return (enforced with structured output)."""
 
-    answerable: bool = Field(description="false if the sources do not contain the answer")
+    answerable: bool = Field(
+        description="false ONLY if the sources answer no part of the question; "
+        "true if they answer at least part of it"
+    )
     answer: str = Field(description="the answer, citing sources inline like [1] or [2][3]")
     cited_sources: list[int] = Field(description="numbers of the sources actually used")
 
