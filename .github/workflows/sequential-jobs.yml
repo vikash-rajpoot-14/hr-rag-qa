@@ -1,4 +1,4 @@
-name: parralel workflow
+name: sequential workflow
 
 on: workflow_dispatch
 
