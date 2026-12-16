@@ -13,8 +13,8 @@ jobs:
     steps:
       - name: "bye job"
         run: echo "bye second job"
-  third-job:
-    runs-on: ubuntu-latest
-    steps:
-      - name: fail job intentionally
-        run: exit 1
+  # third-job:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - name: fail job intentionally
+  #       run: exit 1
