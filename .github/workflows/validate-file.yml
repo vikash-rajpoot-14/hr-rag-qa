@@ -1,0 +1,15 @@
+name: validate docker file
+
+on: push
+
+jobs:
+  validate-docker:
+    
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: get-repo
+        run: actions/checkout@v4
+        
+      - name: validate docker file
+        run: test -f Dockerfile
