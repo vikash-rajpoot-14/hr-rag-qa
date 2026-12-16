@@ -8,6 +8,7 @@ on:
 
 jobs:
   first-job:
+    if: ${{github.event.workflow_run.configuration == "success"}}
     runs-on: ubuntu-latest
     steps:
       - name: "welcome"
