@@ -1,4 +1,4 @@
-name: parallel workflow
+name: sequential workflow
 
 on: push
 
