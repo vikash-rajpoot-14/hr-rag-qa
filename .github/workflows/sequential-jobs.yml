@@ -1,0 +1,20 @@
+name: parralel and sequece workflow
+
+on: workflow_dispatch
+
+jobs:
+  hello-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: "welcome"
+        run: echo "wrlcome to the job"
+  second-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: "bye job"
+        run: echo "bye second job"
+  third-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: "third job"
+        run: echo "third  job"
