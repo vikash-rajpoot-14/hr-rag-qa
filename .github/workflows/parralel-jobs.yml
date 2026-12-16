@@ -16,5 +16,5 @@ jobs:
   third-job:
     runs-on: ubuntu-latest
     steps:
-      - name: "third job"
-        run: echo "third  job"
+      - name: fail job intentionally
+        run: exit 1
